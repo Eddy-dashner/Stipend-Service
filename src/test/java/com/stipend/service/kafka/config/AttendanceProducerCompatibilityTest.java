@@ -52,7 +52,7 @@ class AttendanceProducerCompatibilityTest {
             assertThat(value).isInstanceOf(AttendanceEvent.class);
             AttendanceEvent event = (AttendanceEvent) value;
             assertThat(event.attendanceId()).isEqualTo(attendanceId);
-            assertThat(event.attendanceStatus()).isEqualTo(AttendanceStatus.LATE);
+            assertThat(event.attendanceStatus()).isEqualTo(AttendanceStatus.LATE_PRESENT);
             assertThat(event.attendanceDate()).isEqualTo(LocalDate.of(2026, 11, 20));
             assertThat(event.version()).isEqualTo(1);
         }

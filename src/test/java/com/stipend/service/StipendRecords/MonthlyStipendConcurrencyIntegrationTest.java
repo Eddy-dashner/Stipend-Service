@@ -126,7 +126,7 @@ class MonthlyStipendConcurrencyIntegrationTest {
         saveAttendance(student, cohortId, programId, LocalDate.of(2025, 1, 2), AttendanceStatus.PRESENT);
         saveAttendance(student, cohortId, programId, LocalDate.of(2025, 1, 3), AttendanceStatus.ABSENT);
         saveAttendance(student, cohortId, programId, LocalDate.of(2025, 1, 6), AttendanceStatus.PRESENT);
-        saveAttendance(student, cohortId, programId, LocalDate.of(2025, 1, 7), AttendanceStatus.EXCUSED);
+        saveAttendance(student, cohortId, programId, LocalDate.of(2025, 1, 7), AttendanceStatus.ABSENT_COMMUNICATED);
 
         RepositoryTestConfiguration.armLookupBarrier();
 
@@ -163,15 +163,17 @@ class MonthlyStipendConcurrencyIntegrationTest {
             assertThat(record.getPolicyId()).isEqualTo(policy.getPolicyId());
             assertThat(record.getStipendYear()).isEqualTo(PERIOD.getYear());
             assertThat(record.getStipendMonth()).isEqualTo(PERIOD.getMonthValue());
-            assertThat(record.getAbsenceCount()).isEqualByComparingTo("1");
+            // 4 class days, 1 absence + 1 absence with notice = 2 effective absences.
+            assertThat(record.getAbsenceCount()).isEqualByComparingTo("2");
             assertThat(record.getScheduledTrainingDays()).isEqualTo(4);
-            assertThat(record.getEligibleTrainingDays()).isEqualTo(3);
+            assertThat(record.getEligibleTrainingDays()).isEqualTo(4);
             assertThat(record.getCreditedAttendanceDays()).isEqualByComparingTo("2");
-            assertThat(record.getAttendancePercentage()).isEqualByComparingTo("66.67");
-            assertThat(record.getUnauthorizedAbsenceDays()).isEqualByComparingTo("1");
+            assertThat(record.getAttendancePercentage()).isEqualByComparingTo("50");
+            assertThat(record.getUnauthorizedAbsenceDays()).isEqualByComparingTo("2");
             assertThat(record.getBaseAmount()).isEqualByComparingTo("40000.00");
+            assertThat(record.getDailyValue()).isEqualByComparingTo("10000");
             assertThat(record.getPaymentPercentage()).isEqualByComparingTo("50.00");
-            assertThat(record.getCalculatedAmount()).isEqualByComparingTo("15000.00");
+            assertThat(record.getCalculatedAmount()).isEqualByComparingTo("20000.00");
             assertThat(record.getCurrency()).isEqualTo("RWF");
             assertThat(record.getStatus()).isEqualTo(StipendStatus.CALCULATED);
             assertThat(record.getCalculatedAt()).isNotNull();

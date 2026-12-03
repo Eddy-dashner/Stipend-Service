@@ -1,5 +1,7 @@
 package com.stipend.service.StipendRecords;
 
+import com.stipend.service.Enum.StipendRunIssueType;
+
 import com.stipend.service.Repository.MonthlyStipendCalculationRunRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -63,7 +65,8 @@ public class MonthlyStipendPeriodRunner {
 
         log.info("Starting scheduled stipend calculation for period {}", period);
         long startTime = System.currentTimeMillis();
-        var stipends = monthlyStipendService.calculateMonthlyStipend(period);
+        var result = monthlyStipendService.calculate(period, runId);
+        var stipends = result.stipends();
         int completed = runRepository.completeRun(runId, Instant.now());
         if (completed != 1) {
             throw new IllegalStateException("Could not mark stipend calculation run complete: " + runId);
@@ -74,6 +77,18 @@ public class MonthlyStipendPeriodRunner {
                 stipends.size(),
                 System.currentTimeMillis() - startTime
         );
+        if (!result.issues().isEmpty()) {
+            log.warn(
+                    "Stipend run for {} reported {} unmarked day(s), {} skipped cohort(s), {} skipped student(s); "
+                            + "see GET /api/v1/stipend-runs/{}/{}/report",
+                    period,
+                    result.count(StipendRunIssueType.UNMARKED_DAY),
+                    result.count(StipendRunIssueType.COHORT_SKIPPED),
+                    result.count(StipendRunIssueType.STUDENT_SKIPPED),
+                    period.getYear(),
+                    period.getMonthValue()
+            );
+        }
         if (stipends.isEmpty()) {
             log.warn("No stipend records were calculated for period {}", period);
         }

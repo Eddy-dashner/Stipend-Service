@@ -12,11 +12,22 @@ class AttendanceStatusTest {
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Test
-    void mapsAttendanceServiceStatusNames() throws Exception {
-        assertThat(read("LATE_PRESENT")).isEqualTo(AttendanceStatus.LATE);
-        assertThat(read("ABSENT_COMMUNICATED")).isEqualTo(AttendanceStatus.ABSENT);
+    void mapsAttendanceServiceStatusNamesOneToOne() throws Exception {
+        assertThat(read("LATE_PRESENT")).isEqualTo(AttendanceStatus.LATE_PRESENT);
+        assertThat(read("ABSENT_COMMUNICATED")).isEqualTo(AttendanceStatus.ABSENT_COMMUNICATED);
         assertThat(read("PRESENT")).isEqualTo(AttendanceStatus.PRESENT);
         assertThat(read("ABSENT")).isEqualTo(AttendanceStatus.ABSENT);
+    }
+
+    @Test
+    void readsLegacyLateAsLatePresent() throws Exception {
+        assertThat(read("LATE")).isEqualTo(AttendanceStatus.LATE_PRESENT);
+    }
+
+    @Test
+    void rejectsRetiredStatuses() {
+        assertThatThrownBy(() -> read("EXCUSED")).isInstanceOf(ValueInstantiationException.class);
+        assertThatThrownBy(() -> read("APPROVED_HALF_DAY")).isInstanceOf(ValueInstantiationException.class);
     }
 
     @Test
