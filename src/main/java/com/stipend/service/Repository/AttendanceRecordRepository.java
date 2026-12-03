@@ -4,6 +4,7 @@ import com.stipend.service.Enum.AttendanceStatus;
 import com.stipend.service.Model.AttendanceRecord;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -33,6 +34,60 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
             @Param("cohortId") UUID cohortId,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate
+    );
+
+    /** Class days of a group: dates on which anyone in the group has a record. */
+    @Query("""
+            select distinct attendance.date
+            from AttendanceRecord attendance
+            where attendance.groupId = :groupId
+              and attendance.date between :startDate and :endDate
+            order by attendance.date
+            """)
+    List<LocalDate> findDistinctAttendanceDatesByGroupIdAndDateBetween(
+            @Param("groupId") UUID groupId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
+
+    /** (date, trainer) of each class day of a group: who took the register that day. */
+    @Query("""
+            select attendance.date, max(attendance.sessionTrainerName)
+            from AttendanceRecord attendance
+            where attendance.groupId = :groupId
+              and attendance.date between :startDate and :endDate
+            group by attendance.date
+            """)
+    List<Object[]> findTrainersByGroupIdAndDateBetween(
+            @Param("groupId") UUID groupId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
+
+    @Query("""
+            select attendance.date, max(attendance.sessionTrainerName)
+            from AttendanceRecord attendance
+            where attendance.cohortId = :cohortId
+              and attendance.date between :startDate and :endDate
+            group by attendance.date
+            """)
+    List<Object[]> findTrainersByCohortIdAndDateBetween(
+            @Param("cohortId") UUID cohortId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
+
+    /** Gives records received before groups existed the student's group and track. */
+    @Modifying
+    @Query("""
+            update AttendanceRecord attendance
+            set attendance.groupId = :groupId, attendance.trackId = :trackId
+            where attendance.studentId = :studentId and attendance.groupId is null
+            """)
+    int assignGroupToUngroupedRecords(
+            @Param("studentId") UUID studentId,
+            @Param("groupId") UUID groupId,
+            @Param("trackId") UUID trackId
     );
 
     List<AttendanceRecord> findByStudentIdAndCohortIdAndDateBetween(

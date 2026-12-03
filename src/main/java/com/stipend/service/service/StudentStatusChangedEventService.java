@@ -53,6 +53,12 @@ public class StudentStatusChangedEventService {
             );
         } else {
             student.setStatus(event.status());
+            if (event.status() == StudentStatus.DROPPED_OUT && event.effectiveDate() != null) {
+                // Stipends are still paid, prorated, up to this day.
+                student.setLeftOn(event.effectiveDate());
+            } else if (event.status() == StudentStatus.ACTIVE) {
+                student.setLeftOn(null);
+            }
             student.setStipendEligible(
                     event.status() == StudentStatus.ACTIVE
                             && student.isCohortStipendEligible()

@@ -2,6 +2,9 @@ package com.stipend.service.StipendRecords;
 
 import com.stipend.service.Repository.MonthlyStipendCalculationRunRepository;
 import org.junit.jupiter.api.Test;
+import static org.mockito.ArgumentMatchers.eq;
+import java.util.List;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -42,10 +45,14 @@ class MonthlyStipendPeriodRunnerTest {
         when(runRepository.claimRun(any(UUID.class), anyInt(), anyInt(), any(), any()))
                 .thenReturn(1);
         when(runRepository.completeRun(any(UUID.class), any())).thenReturn(1);
+        when(monthlyStipendService.calculate(eq(period), any(UUID.class)))
+                .thenReturn(new MonthlyStipendService.StipendRunResult(List.of(), List.of()));
 
         assertTrue(runner.calculateIfNeeded(period, runDate, true));
 
-        verify(monthlyStipendService).calculateMonthlyStipend(period);
+        ArgumentCaptor<UUID> claimedRun = ArgumentCaptor.forClass(UUID.class);
+        verify(runRepository).claimRun(claimedRun.capture(), anyInt(), anyInt(), any(), any());
+        verify(monthlyStipendService).calculate(period, claimedRun.getValue());
         verify(runRepository).completeRun(any(UUID.class), any());
     }
 
@@ -57,7 +64,7 @@ class MonthlyStipendPeriodRunnerTest {
         assertFalse(runner.calculateIfNeeded(period, LocalDate.of(2026, 11, 2), false));
 
         verify(runRepository, never()).claimRun(any(), anyInt(), anyInt(), any(), any());
-        verify(monthlyStipendService, never()).calculateMonthlyStipend(any());
+        verify(monthlyStipendService, never()).calculate(any(), any());
     }
 
     @Test
@@ -71,7 +78,7 @@ class MonthlyStipendPeriodRunnerTest {
 
         assertFalse(runner.calculateIfNeeded(period, runDate, true));
 
-        verify(monthlyStipendService, never()).calculateMonthlyStipend(any());
+        verify(monthlyStipendService, never()).calculate(any(), any());
     }
 
     @Test
@@ -83,7 +90,7 @@ class MonthlyStipendPeriodRunnerTest {
         when(runRepository.claimRun(any(UUID.class), anyInt(), anyInt(), any(), any()))
                 .thenReturn(1);
         doThrow(new IllegalStateException("calculation failed"))
-                .when(monthlyStipendService).calculateMonthlyStipend(period);
+                .when(monthlyStipendService).calculate(eq(period), any(UUID.class));
 
         assertThrows(
                 IllegalStateException.class,

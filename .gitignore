@@ -30,5 +30,8 @@ Thumbs.db
 application-local.properties
 application-dev.properties
 !.env.example
-node_modules
 config.bat
+node_modules
+
+# Editor settings are per developer; a worm used .vscode to auto-run code on folder open.
+.vscode/

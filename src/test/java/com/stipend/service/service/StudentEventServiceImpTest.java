@@ -128,18 +128,16 @@ class StudentEventServiceImpTest {
     }
 
     @Test
-    void processStudentRegistrationEvent_WhenFirstNameIsBlank_ShouldThrowException() {
-        StudentRegisteredEvent invalidEvent = eventWith(
-                eventId, studentId, "", "Doe",
+    void processStudentRegistrationEvent_WhenNamesAreBlank_RegistersStudent() {
+        // An invited student has no name until they complete their profile.
+        StudentRegisteredEvent invitedStudent = eventWith(
+                eventId, studentId, "", null,
                 Instant.now(), Instant.now().plus(Duration.ofDays(1)), 1
         );
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> studentEventService.processStudentRegistrationEvent(invalidEvent)
-        );
+        studentEventService.processStudentRegistrationEvent(invitedStudent);
 
-        assertEquals("firstName is required", exception.getMessage());
+        verify(studentRegistrationService).register(invitedStudent);
     }
 
     @Test

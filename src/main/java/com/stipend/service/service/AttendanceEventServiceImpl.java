@@ -3,6 +3,7 @@ package com.stipend.service.service;
 import com.stipend.service.Event.AttendanceEvent;
 import com.stipend.service.Model.AttendanceRecord;
 import com.stipend.service.Repository.AttendanceRecordRepository;
+import com.stipend.service.Repository.StudentRegistrationRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -20,12 +21,15 @@ public class AttendanceEventServiceImpl implements AttendanceEventService {
 
     private final AttendanceRecordRepository attendanceRecordRepository;
     private final ProcessedEventService processedEventService;
+    private final StudentRegistrationRepository studentRepository;
 
     public AttendanceEventServiceImpl(
             AttendanceRecordRepository attendanceRecordRepository,
-            ProcessedEventService processedEventService) {
+            ProcessedEventService processedEventService,
+            StudentRegistrationRepository studentRepository) {
         this.attendanceRecordRepository = attendanceRecordRepository;
         this.processedEventService = processedEventService;
+        this.studentRepository = studentRepository;
     }
 
     @Override
@@ -92,6 +96,17 @@ public class AttendanceEventServiceImpl implements AttendanceEventService {
         record.setDate(event.attendanceDate());
         record.setUpdatedAt(eventTime);
         record.setEventVersion(event.version());
+        record.setSessionTrainerName(event.sessionTrainerName());
+        if (event.groupId() != null) {
+            record.setGroupId(event.groupId());
+            record.setTrackId(event.trackId());
+        } else if (record.getGroupId() == null) {
+            // Older event without a group: use the student's group when known.
+            studentRepository.findById(event.studentId()).ifPresent(student -> {
+                record.setGroupId(student.getGroupId());
+                record.setTrackId(student.getTrackId());
+            });
+        }
 
         attendanceRecordRepository.saveAndFlush(record);
         processedEventService.markProcessed(event.eventId(), EVENT_TYPE);

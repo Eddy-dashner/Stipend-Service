@@ -3,8 +3,8 @@ package com.stipend.service.service;
 import com.stipend.service.Event.StudentRegisteredEvent;
 import com.stipend.service.Enum.StudentStatus;
 import com.stipend.service.Model.StipendPolicy;
-import com.stipend.service.Model.StipendTier;
 import com.stipend.service.Model.Student;
+import com.stipend.service.Repository.AttendanceRecordRepository;
 import com.stipend.service.Repository.StipendPolicyRepository;
 import com.stipend.service.Repository.StudentRegistrationRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,15 +22,18 @@ public class StudentRegistrationService {
 
     private final StudentRegistrationRepository studentRegistrationRepository;
     private final StipendPolicyRepository stipendPolicyRepository;
+    private final AttendanceRecordRepository attendanceRecordRepository;
     private final ZoneId cohortDateZone;
 
     public StudentRegistrationService(
             StudentRegistrationRepository studentRegistrationRepository,
             StipendPolicyRepository stipendPolicyRepository,
+            AttendanceRecordRepository attendanceRecordRepository,
             @Value("${app.registration.business-time-zone:Africa/Kigali}")
             String businessTimeZone) {
         this.studentRegistrationRepository = studentRegistrationRepository;
         this.stipendPolicyRepository = stipendPolicyRepository;
+        this.attendanceRecordRepository = attendanceRecordRepository;
         this.cohortDateZone = ZoneId.of(businessTimeZone);
     }
 
@@ -69,7 +72,27 @@ public class StudentRegistrationService {
         student.setStipendBaseAmount(event.monthlyStipendAmount());
         student.setStipendCurrency(event.stipendCurrency());
 
+        if (event.enrolledOn() != null) {
+            student.setEnrolledOn(event.enrolledOn());
+        } else if (student.getEnrolledOn() == null && event.registrationDate() != null) {
+            student.setEnrolledOn(event.registrationDate().atZone(cohortDateZone).toLocalDate());
+        }
+        if (event.leftOn() != null) {
+            student.setLeftOn(event.leftOn());
+        }
+        if (event.groupId() != null) {
+            student.setGroupId(event.groupId());
+            student.setGroupName(event.groupName());
+            student.setTrackId(event.trackId());
+            student.setTrackName(event.trackName());
+        }
+
         studentRegistrationRepository.save(student);
+        if (event.groupId() != null) {
+            // Records received before groups existed belong to the student's group.
+            attendanceRecordRepository.assignGroupToUngroupedRecords(
+                    event.studentId(), event.groupId(), event.trackId());
+        }
     }
 
     private void ensureDefaultPolicy(StudentRegisteredEvent event, LocalDate effectiveFrom) {
@@ -82,27 +105,11 @@ public class StudentRegistrationService {
                 .cohortId(event.cohortId())
                 .enabled(true)
                 .effectiveFrom(effectiveFrom)
-                .tiers(List.of(
-                        createTier("0.00", "50.00"),
-                        createTier("85.00", "75.00"),
-                        createTier("90.00", "90.00"),
-                        createTier("95.00", "100.00")
-                ))
                 .createdAt(Instant.now())
                 .updatedAt(Instant.now())
                 .build();
-        policy.getTiers().forEach(tier -> tier.setPolicy(policy));
+        // Pay is base minus effective absences x daily value; tiers no longer apply.
         policy.validate();
         stipendPolicyRepository.save(policy);
-    }
-
-    private StipendTier createTier(
-            String minimumAttendancePercentage,
-            String paymentPercentage
-    ) {
-        return StipendTier.builder()
-                .minimumAttendancePercentage(new BigDecimal(minimumAttendancePercentage))
-                .paymentPercentage(new BigDecimal(paymentPercentage))
-                .build();
     }
 }

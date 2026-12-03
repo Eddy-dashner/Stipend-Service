@@ -28,11 +28,11 @@ public class Student {
     private UUID studentId;
 
     @Schema(description = "First name of the student")
-    @Column(name = "first_name", nullable = false)
+    @Column(name = "first_name")
     private String firstName;
 
     @Schema(description = "Last name of the student")
-    @Column(name = "last_name", nullable = false)
+    @Column(name = "last_name")
     private String lastName;
 
     @Schema(description = "ID of the program the student is enrolled in")
@@ -92,4 +92,32 @@ public class Student {
     @Schema(description = "Version of the latest student status event")
     @Column(name = "status_version", nullable = false, columnDefinition = "integer default 0")
     private int statusVersion;
+
+    @Schema(description = "Group of the cohort the student is in; their class days are this group's days")
+    @Column(name = "group_id")
+    private UUID groupId;
+
+    @Column(name = "group_name")
+    private String groupName;
+
+    @Column(name = "track_id")
+    private UUID trackId;
+
+    @Column(name = "track_name")
+    private String trackName;
+
+    @Schema(description = "First day of enrolment; days before it are not paid and not charged")
+    @Column(name = "enrolled_on")
+    private LocalDate enrolledOn;
+
+    @Schema(description = "Last day of enrolment (drop date); null while enrolled")
+    @Column(name = "left_on")
+    private LocalDate leftOn;
+
+    public String displayName() {
+        String first = firstName == null ? "" : firstName;
+        String last = lastName == null ? "" : lastName;
+        String name = (first + " " + last).trim();
+        return name.isEmpty() ? studentId.toString() : name;
+    }
 }
