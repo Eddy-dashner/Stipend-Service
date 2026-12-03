@@ -35,6 +35,9 @@ class StudentRegistrationServiceTest {
     @Mock
     private StipendPolicyRepository stipendPolicyRepository;
 
+    @Mock
+    private com.stipend.service.Repository.AttendanceRecordRepository attendanceRecordRepository;
+
     private StudentRegistrationService studentRegistrationService;
 
     @BeforeEach
@@ -42,6 +45,7 @@ class StudentRegistrationServiceTest {
         studentRegistrationService = new StudentRegistrationService(
                 studentRegistrationRepository,
                 stipendPolicyRepository,
+                attendanceRecordRepository,
                 "Africa/Kigali"
         );
     }
@@ -83,25 +87,9 @@ class StudentRegistrationServiceTest {
         assertEquals(cohortId, savedPolicy.getCohortId());
         assertEquals(programId, savedPolicy.getProgramId());
         assertEquals(LocalDate.of(2026, 1, 2), savedPolicy.getEffectiveFrom());
-        assertEquals(4, savedPolicy.getTiers().size());
-        assertEquals(new BigDecimal("0.00"),
-                savedPolicy.getTiers().get(0).getMinimumAttendancePercentage());
-        assertEquals(new BigDecimal("50.00"),
-                savedPolicy.getTiers().get(0).getPaymentPercentage());
-        assertEquals(new BigDecimal("85.00"),
-                savedPolicy.getTiers().get(1).getMinimumAttendancePercentage());
-        assertEquals(new BigDecimal("75.00"),
-                savedPolicy.getTiers().get(1).getPaymentPercentage());
-        assertEquals(new BigDecimal("90.00"),
-                savedPolicy.getTiers().get(2).getMinimumAttendancePercentage());
-        assertEquals(new BigDecimal("90.00"),
-                savedPolicy.getTiers().get(2).getPaymentPercentage());
-        assertEquals(new BigDecimal("95.00"),
-                savedPolicy.getTiers().get(3).getMinimumAttendancePercentage());
-        assertEquals(new BigDecimal("100.00"),
-                savedPolicy.getTiers().get(3).getPaymentPercentage());
-        assertTrue(savedPolicy.getTiers().stream()
-                .allMatch(tier -> tier.getPolicy() == savedPolicy));
+        // Pay no longer depends on tiers: the default policy has none.
+        assertTrue(savedPolicy.getTiers().isEmpty());
+        assertTrue(savedPolicy.isEnabled());
         Student savedStudent = studentCaptor.getValue();
         assertEquals(studentId, savedStudent.getStudentId());
         assertEquals("John", savedStudent.getFirstName());

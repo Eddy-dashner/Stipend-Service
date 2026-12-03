@@ -46,27 +46,41 @@ public class MonthlyStipend {
     @Schema(description = "Month of the stipend period (1-12)")
     private int stipendMonth;
 
-    @Schema(description = "Total unauthorized absence days, including half-day losses")
+    @Schema(description = "Effective absences in the month: absences (with or without notice) + unmarked days "
+            + "+ floor(lates / 3). Equals the month's effective absences in the attendance app")
     @Column(precision = 6, scale = 2)
     private BigDecimal absenceCount;
 
-    @Schema(description = "Number of cohort training days scheduled in the period")
+    @Schema(description = "Class days the student's group held in the month (the daily value divides by this)")
     private Integer scheduledTrainingDays;
-    @Schema(description = "Scheduled training days excluding approved full-day absences")
+    @Schema(description = "Class days of the group within the student's enrolment")
     private Integer eligibleTrainingDays;
-    @Schema(description = "Attendance credited in training days, including half days")
+    @Schema(description = "Enrolled class days minus effective absences")
     private BigDecimal creditedAttendanceDays;
-    @Schema(description = "Attendance percentage used to select the payment tier")
+    @Schema(description = "Credited days / enrolled class days * 100: the month's percentage in the attendance app")
     private BigDecimal attendancePercentage;
-    @Schema(description = "Unauthorized full and half absence days in the period")
+    @Schema(description = "Same as absenceCount")
     private BigDecimal unauthorizedAbsenceDays;
 
-    @Schema(description = "Base amount from the stipend policy")
+    @Schema(description = "Base monthly amount of the cohort")
     private BigDecimal baseAmount;
-    @Schema(description = "Payment percentage applied based on monthly attendance")
+    @Schema(description = "calculatedAmount / baseAmount * 100")
     private BigDecimal paymentPercentage;
-    @Schema(description = "Final calculated amount to be paid")
+    @Schema(description = "baseAmount * credited days / group class days, rounded HALF_UP to 2 decimals")
     private BigDecimal calculatedAmount;
+
+    @Schema(description = "Daily value: baseAmount / class days of the group in the month")
+    @Column(name = "daily_value", precision = 19, scale = 4)
+    private BigDecimal dailyValue;
+    @Schema(description = "Late arrivals in the month (every 3 = one absence)")
+    @Column(name = "late_days")
+    private Integer lateDays;
+    @Schema(description = "Class days of the group with no record for the student (each = one absence)")
+    @Column(name = "unmarked_days")
+    private Integer unmarkedDays;
+    @Schema(description = "Group the student was in when calculated")
+    @Column(name = "group_id")
+    private UUID groupId;
 
     @Schema(description = "Currency code for the payment")
     private String currency;

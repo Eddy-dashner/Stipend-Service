@@ -35,13 +35,17 @@ class AttendanceEventServiceImplTest {
     @Mock
     private ProcessedEventService processedEventService;
 
+    @Mock
+    private com.stipend.service.Repository.StudentRegistrationRepository studentRepository;
+
     private AttendanceEventServiceImpl attendanceEventService;
 
     @BeforeEach
     void setUp() {
         attendanceEventService = new AttendanceEventServiceImpl(
                 attendanceRecordRepository,
-                processedEventService
+                processedEventService,
+                studentRepository
         );
     }
 

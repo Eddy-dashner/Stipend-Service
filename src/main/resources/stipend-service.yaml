@@ -600,9 +600,8 @@ components:
       enum:
         - PRESENT
         - ABSENT
-        - LATE
-        - EXCUSED
-        - APPROVED_HALF_DAY
+        - ABSENT_COMMUNICATED
+        - LATE_PRESENT
 
     MonthlyStipendResponse:
       type: object

@@ -23,12 +23,14 @@ public class StudentRegistrationEventValidator {
             throw new IllegalArgumentException("studentId is required");
         }
 
-        if (event.firstName() == null || event.firstName().isBlank()) {
-            throw new IllegalArgumentException("firstName is required");
-        }
 
-        if (event.lastName() == null || event.lastName().isBlank()) {
-            throw new IllegalArgumentException("lastName is required");
+        // Names are optional: an invited student has none until they complete their
+        // profile, and the attendance service sends the event again when they do.
+        if ((event.groupId() == null) != (event.trackId() == null)) {
+            throw new IllegalArgumentException("groupId and trackId must be sent together");
+        }
+        if (event.enrolledOn() != null && event.leftOn() != null && event.leftOn().isBefore(event.enrolledOn())) {
+            throw new IllegalArgumentException("leftOn must not be before enrolledOn");
         }
 
         if (event.programId() == null) {
